@@ -56,7 +56,7 @@ body{background:radial-gradient(900px 420px at 8% -8%,#12402f 0,transparent 62%)
 @media (max-width:640px){.brand{font-size:17px}.btn{border-radius:12px}.welcome .drop{padding:84px 18px 24px}.welcome h2{font-size:21px}}
 @media (prefers-reduced-motion:reduce){#install::after{animation:none}.btn,.tab{transition:none}}
 </style></head><body>
-<div class="bar"><div class="brand"><span class="mark">FZ</span><span>Fazlani HTML Browser</span></div><button class="btn" id="refresh" title="Refresh" disabled>↻</button><input class="address" id="address" readonly placeholder="Open an HTML / XHTML file"><button class="btn primary" id="open">＋ Open File</button><input id="picker" type="file" accept=".html,.htm,.xhtml,.xht,text/html,application/xhtml+xml" multiple hidden><button class="btn" id="close" disabled>Close</button><button class="btn" id="full">Full screen</button><button class="btn" id="install" hidden>⬇ Install App</button></div><div class="ios" id="ios"><div><h3>Install on iPhone / iPad</h3>1. Safari me neeche <b>Share</b> (⬆︎) button dabayen.<br>2. <b>Add to Home Screen</b> chunein.<br>3. <b>Add</b> dabayen.<br><br><button class="btn primary" id="iosok">OK</button></div></div>
+<div class="bar"><div class="brand"><span class="mark">FZ</span><span>Fazlani HTML Browser</span></div><button class="btn" id="refresh" title="Refresh" disabled>↻</button><input class="address" id="address" readonly placeholder="Open an HTML / XHTML file"><button class="btn primary" id="open">＋ Open File</button><input id="picker" type="file" accept=".html,.htm,.xhtml,.xht,text/html,application/xhtml+xml" multiple hidden><button class="btn" id="full">Full screen</button><button class="btn" id="install" hidden>⬇ Install App</button></div><div class="ios" id="cfm"><div><h3>File band karein?</h3><span id="cfmname" style="word-break:break-all;color:#f3d98e"></span><br>Is file ka saved kaam bhi delete ho jayega.<br><br><button class="btn" id="cfmno">Nahi, rehne dein</button> <button class="btn primary" id="cfmyes">Haan, band karein</button></div></div><div class="ios" id="ios"><div><h3>Install on iPhone / iPad</h3>1. Safari me neeche <b>Share</b> (⬆︎) button dabayen.<br>2. <b>Add to Home Screen</b> chunein.<br>3. <b>Add</b> dabayen.<br><br><button class="btn primary" id="iosok">OK</button></div></div>
 <div class="tabs" id="tabs"></div>
 <div class="workspace"><div class="stage" id="stage"></div></div><div class="status" id="status">Ready · Only HTML/XHTML files are supported</div>
 <script>
@@ -82,20 +82,20 @@ return '<script>(function(){try{var mk=function(init,kind){var d=Object.assign({
 function inject(code,ls,ss){const s=shim(ls,ss);let m=code.match(/<head(\s[^>]*)?>/i);if(!m)m=code.match(/<html(\s[^>]*)?>/i);if(m){const i=m.index+m[0].length;return code.slice(0,i)+s+code.slice(i)}const dt=code.match(/^\s*<!doctype[^>]*>/i);if(dt)return code.slice(0,dt[0].length)+s+code.slice(dt[0].length);return s+code}
 
 function welcome(msg){$('stage').innerHTML='<div class="welcome"><div class="drop"><h2>Open an HTML or XHTML file</h2><p>'+msg+'</p><button class="btn primary" id="start">Choose HTML file</button></div></div>';$('start').onclick=()=>$('picker').click()}
-function renderTabs(){const root=$('tabs');root.textContent='';docs.forEach(d=>{const t=document.createElement('div');t.className='tab'+(d.id===active?' active':'');t.title=d.name;const n=document.createElement('span');n.textContent=d.name;const x=document.createElement('button');x.className='x';x.textContent='×';x.title='Close '+d.name;x.onclick=e=>{e.stopPropagation();closeDoc(d.id)};t.onclick=()=>select(d.id);t.append(n,x);root.appendChild(t)})}
+function renderTabs(){const root=$('tabs');root.textContent='';docs.forEach(d=>{const t=document.createElement('div');t.className='tab'+(d.id===active?' active':'');t.title=d.name;const n=document.createElement('span');n.textContent=d.name;const x=document.createElement('button');x.className='x';x.textContent='×';x.title='Close '+d.name;x.onclick=e=>{e.stopPropagation();askClose(d)};t.onclick=()=>select(d.id);t.append(n,x);root.appendChild(t)})}
 function makeFrame(d){const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox');f.title=d.name+' preview';f.srcdoc=inject(d.code,d.ls,d.ss);$('stage').appendChild(f);frames.set(d.id,f);return f}
-function select(id){const d=find(id);if(!d)return;active=id;const w=$('stage').querySelector('.welcome');if(w)w.remove();if(!frames.has(id))makeFrame(d);frames.forEach((f,k)=>{f.style.display=k===id?'block':'none'});$('address').value=d.name;$('refresh').disabled=false;$('close').disabled=false;renderTabs();say('Running '+d.name+' · Saved until you close it');saveMeta()}
+function select(id){const d=find(id);if(!d)return;active=id;const w=$('stage').querySelector('.welcome');if(w)w.remove();if(!frames.has(id))makeFrame(d);frames.forEach((f,k)=>{f.style.display=k===id?'block':'none'});$('address').value=d.name;$('refresh').disabled=false;renderTabs();say('Running '+d.name+' · Saved until you close it');saveMeta()}
 function reload(){const d=find(active);if(d&&frames.has(d.id))frames.get(d.id).srcdoc=inject(d.code,d.ls,d.ss)}
 function addFile(f){if(!allowed(f)){say('Unsupported file: '+f.name+' · Choose HTML/XHTML only');return}const r=new FileReader();r.onload=()=>{const d={id:uid(),name:f.name,code:String(r.result||''),ls:{},ss:{}};docs.push(d);saveDoc(d);select(d.id);say('Opened '+f.name+' · Saved until you close it')};r.onerror=()=>say('Could not read '+f.name);r.readAsText(f)}
 function closeDoc(id){const i=docs.findIndex(d=>d.id===id);if(i<0)return;clearTimeout(timers[id]);docs.splice(i,1);const f=frames.get(id);if(f){f.remove();frames.delete(id)}tx('readwrite',s=>s.delete('doc:'+id)).catch(()=>{});
-if(active===id){const next=docs[i]||docs[i-1];if(next){select(next.id)}else{active=null;$('address').value='';$('refresh').disabled=true;$('close').disabled=true;renderTabs();welcome('Choose a file or drag it here. You can open more than one file.');say('All files closed · Ready');saveMeta()}}else{renderTabs();saveMeta()}}
+if(active===id){const next=docs[i]||docs[i-1];if(next){select(next.id)}else{active=null;$('address').value='';$('refresh').disabled=true;renderTabs();welcome('Choose a file or drag it here. You can open more than one file.');say('All files closed · Ready');saveMeta()}}else{renderTabs();saveMeta()}}
 
 welcome('Choose one or more files, or drag them here. You can also share an HTML/XHTML file to this app from WhatsApp or any other app. Your files and their saved work stay here until you close them.');
 tx('readonly',s=>s.get('meta')).then(async m=>{if(!m||docs.length)return;const out=[];for(const id of m.order||[]){const d=await tx('readonly',s=>s.get('doc:'+id)).catch(()=>null);if(d&&d.code!=null)out.push(Object.assign({ls:{},ss:{}},d))}if(!out.length||docs.length)return;docs=out;select(out.some(d=>d.id===m.active)?m.active:out[0].id);say('Restored '+out.length+' file'+(out.length>1?'s':'')+' · Saved until you close them')}).catch(()=>say('Ready · Saving is not available in this browser')).then(takeShared);
 
 $('open').onclick=()=>$('picker').click();
 $('picker').onchange=e=>{[...e.target.files].forEach(addFile);e.target.value=''};
-$('refresh').onclick=reload;$('close').onclick=()=>{if(active)closeDoc(active)};
+$('refresh').onclick=reload;
 $('full').onclick=()=>{const f=frames.get(active);if(f?.requestFullscreen)f.requestFullscreen();else document.documentElement.requestFullscreen?.()};
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>{e.preventDefault();const fs=[...(e.dataTransfer?.files||[])].filter(allowed);if(fs.length)fs.forEach(addFile);else say('No HTML/XHTML file found')});
@@ -103,6 +103,13 @@ window.addEventListener('message',e=>{const m=e.data||{};
 if(m.fzl==='store'){for(const d of docs){const f=frames.get(d.id);if(f&&e.source===f.contentWindow&&(m.kind==='ls'||m.kind==='ss')){d[m.kind]=m.data||{};saveSoon(d);break}}return}
 if(Array.isArray(m.files)){const fs=m.files.filter(allowed);if(fs.length)fs.forEach(addFile);else say('No HTML/XHTML file found in shared content')}});
 parent.postMessage({type:'fzl-hub-ready'},'*');
+
+/* ---- confirm before closing a file ---- */
+let cfmDoc=null;
+function askClose(d){cfmDoc=d;$('cfmname').textContent=d.name;$('cfm').classList.add('show');$('cfmno').focus()}
+$('cfmno').onclick=()=>{cfmDoc=null;$('cfm').classList.remove('show')};
+$('cfmyes').onclick=()=>{const d=cfmDoc;cfmDoc=null;$('cfm').classList.remove('show');if(d)closeDoc(d.id)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('cfm').classList.contains('show'))$('cfmno').click()});
 /* ---- PWA: install button ---- */
 let dip=null;const inst=$('install'),isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 if(!isStandalone()){if(isIOS)inst.hidden=false}
